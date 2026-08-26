@@ -1,0 +1,8 @@
+{
+  "name": "email-triage-backend",
+  "version": "1.0.0",
+  "description": "FastAPI email triage backend script launcher",
+  "scripts": {
+    "dev": "cd backend && ..\\.venv\\Scripts\\python.exe -m uvicorn app.app:app --reload --port 8000"
+  }
+}

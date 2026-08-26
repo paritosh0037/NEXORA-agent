@@ -1,0 +1,120 @@
+spec_version: 1
+name: email-triage-env
+version: "1.0.0"
+description: "Enterprise Email Triage environment — classify, prioritize, route, and respond to emails using AI agents"
+type: docker
+runtime: python
+app: "app.app:app"
+port: 8000
+
+# ── Environment Metadata ───────────────────────────────────────────────────────
+
+author: "OpenEnv Hackathon Team"
+license: "MIT"
+tags:
+  - email
+  - triage
+  - enterprise
+  - nlp
+  - classification
+
+# ── Action Space ───────────────────────────────────────────────────────────────
+
+action_space:
+  type: dict
+  description: "Multi-field action for email triage decisions"
+  fields:
+    classify:
+      type: string
+      enum: [spam, not_spam]
+      description: "Classify email as spam or legitimate"
+    priority:
+      type: string
+      enum: [low, medium, high, critical]
+      description: "Assign priority level based on urgency and impact"
+    route_to:
+      type: string
+      enum: [engineering, sales, support, legal, hr, finance, marketing]
+      description: "Route email to the appropriate department"
+    sentiment:
+      type: string
+      enum: [positive, neutral, negative, urgent]
+      description: "Assess the sender's sentiment"
+    reply_summary:
+      type: string
+      max_length: 500
+      description: "Brief reply summary if the email requires a response"
+    flag_compliance:
+      type: boolean
+      description: "Flag emails with legal, regulatory, or compliance implications"
+
+# ── Observation Space ──────────────────────────────────────────────────────────
+
+observation_space:
+  type: dict
+  description: "Current email to triage with episode metadata"
+  fields:
+    current_email:
+      type: object
+      properties:
+        id: { type: string }
+        sender: { type: string }
+        sender_domain: { type: string }
+        recipient: { type: string }
+        subject: { type: string }
+        body: { type: string }
+        timestamp: { type: string }
+        has_attachment: { type: boolean }
+        is_reply: { type: boolean }
+        thread_length: { type: integer }
+        cc: { type: array, items: { type: string } }
+    step: { type: integer }
+    total_steps: { type: integer }
+    task_id: { type: string }
+    task_name: { type: string }
+    difficulty: { type: string }
+    done: { type: boolean }
+    cumulative_reward: { type: number }
+
+# ── Task Definitions ──────────────────────────────────────────────────────────
+
+tasks:
+  - id: easy_spam_filter
+    name: "Spam Filter"
+    difficulty: easy
+    description: "Classify emails as spam or legitimate"
+    objective: "Identify spam emails using sender analysis, content patterns, and urgency cues"
+    steps: 5
+    action_fields: [classify]
+    scoring: "1.0 for correct, 0.0 for incorrect, -0.05 for missing"
+
+  - id: medium_priority_route
+    name: "Priority & Route"
+    difficulty: medium
+    description: "Assign priority and route to correct department"
+    objective: "Determine urgency level and organizational routing for each email"
+    steps: 8
+    action_fields: [priority, route_to]
+    scoring: "0.5 for priority (partial credit for near-miss), 0.5 for routing"
+
+  - id: hard_full_triage
+    name: "Full Triage Pipeline"
+    difficulty: hard
+    description: "Complete email triage with classification, priority, routing, sentiment, reply, and compliance"
+    objective: "Perform comprehensive enterprise email triage across all dimensions"
+    steps: 10
+    action_fields: [classify, priority, route_to, sentiment, reply_summary, flag_compliance]
+    scoring: "Weighted: classify(0.15), priority(0.20), routing(0.20), sentiment(0.15), reply(0.15), compliance(0.15) + bonus"
+
+# ── Reward Specification ──────────────────────────────────────────────────────
+
+reward:
+  type: float
+  range: [0.0, 1.0]
+  description: "Per-step reward based on triage accuracy with partial credit"
+  features:
+    - "Partial credit for close-but-not-exact answers (e.g., priority one level off)"
+    - "Keyword matching for reply quality assessment"
+    - "Bonus (+0.05) for correctly identifying compliance issues"
+    - "Penalty (-0.05) for missing required fields"
+    - "Final score is average reward across all steps"
